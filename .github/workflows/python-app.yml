@@ -4,23 +4,55 @@ on:
   push:
     branches: [ "main", "develop" ]
 
+env:
+  IMAGE_NAME: my-fastapi-app
+
 jobs:
   Build:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+    
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: "3.10"
+        
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
+    
+    - name: Build Simulando Imagem
+      run: echo "Construindo imagem para ${{ env.IMAGE_NAME }}"
 
-  Deploy_Direto_Antigo:
+  Deploy_Homologacao:
     needs: Build
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
-    - name: Simular Deploy Antigo Perigoso
-      run: echo "Fazendo deploy direto na produção sem validação!"
+    - name: Deploy em Homologação
+      run: |
+        echo "Efetuando Deploy Automático em Homologação..."
+        echo "API configurada e rodando na porta 8080."
+
+  Deploy_Producao:
+    needs: Build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    
+    steps:
+    - name: Conectar via SSH na AWS e rodar API
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.EC2_HOST }}
+        username: ${{ secrets.EC2_USERNAME }}
+        key: ${{ secrets.EC2_SSH_KEY }}
+        port: 22
+        script: |
+          echo "Conectado com sucesso na instância da AWS!"
+          echo "Atualizando a API Python FastAPI em Produção..."
+          # Comandos simulados para rodar a aplicação na máquina
+          sudo apt-get update -y
+          echo "Deploy em Produção concluído com sucesso!"
